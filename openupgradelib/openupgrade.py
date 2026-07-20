@@ -3235,11 +3235,26 @@ def disable_invalid_filters(env, verbose=True):
                     break
         # ACTION_ID
         if f.action_id and not f.action_id.exists():
-            logger.warning(
-                format_message(f) + "as it contains an invalid action_id %s.",
-                f.action_id,
-            )
-            f.active = False
+            if f.active:
+                # The filter's domain/context/group_by are still valid: the
+                # disappearance of the window action it was bound to is not a
+                # reason to lose it. Unbind the dead action and keep the
+                # filter available on its model instead.
+                logger.warning(
+                    "FILTER ACTION UNLINKED: filter '%s' for model '%s' kept "
+                    "active: its window action %s no longer exists. The "
+                    "filter is no longer bound to a specific action.",
+                    f.name,
+                    f.model_id,
+                    f.action_id.id,
+                )
+                f.action_id = False
+            else:
+                logger.warning(
+                    format_message(f) + "as it contains an invalid action_id %s.",
+                    f.action_id,
+                )
+                f.active = False
 
 
 def add_columns(env, field_spec):
