@@ -735,6 +735,14 @@ def rename_columns(cr, column_spec):
             )
             old_index_name = "%s_%s_index" % (table, old)
             new_index_name = "%s_%s_index" % (table, new)
+            if version_info[0] >= 17:
+                from odoo.tools.sql import index_exists, make_index_name
+
+                running_old_index_name = make_index_name(table, old)
+                if index_exists(cr, running_old_index_name):
+                    old_index_name = running_old_index_name
+                if index_exists(cr, old_index_name):
+                    new_index_name = make_index_name(table, new)
             if len(new_index_name) <= 63:
                 cr.execute(  # pylint: disable=E8103
                     'ALTER INDEX IF EXISTS "%s" RENAME TO "%s"'
